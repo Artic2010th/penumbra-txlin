@@ -51,7 +51,7 @@ impl DeviceCommand for WriteArgs {
 
         let file_size = metadata(&self.file)?.len();
 
-        let Some(part) = dev.get_partition_active(&self.partition) else {
+        let Some(part) = dev.get_partition(&self.partition) else {
             return Err(anyhow::anyhow!("Partition '{}' not found on device.", self.partition));
         };
 

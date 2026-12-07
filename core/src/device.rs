@@ -392,9 +392,6 @@ impl<'a, P: MtkPort> Device<'a, P> {
 
         self.protocol = Some(proto);
 
-        self.partitions();
-        self.get_bootctrl().ok();
-
         Ok(())
     }
 

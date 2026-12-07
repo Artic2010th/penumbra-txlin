@@ -10,6 +10,7 @@ use anyhow::Result;
 use clap::Args;
 use clap_num::maybe_hex;
 use log::info;
+use penumbra::storage::UfsPartition;
 use penumbra::{Device, MtkPort, Storage};
 
 use crate::cli::DeviceCommand;
@@ -27,6 +28,9 @@ pub struct WriteOffArgs {
     pub length: u64,
     /// The input file
     pub input_file: PathBuf,
+    /// Skip the partition table lookup and use the UFS user LUN directly.
+    #[arg(long)]
+    pub no_gpt: bool,
 }
 
 impl CommandMetadata for WriteOffArgs {
@@ -55,7 +59,11 @@ impl DeviceCommand for WriteOffArgs {
         let file = File::open(&self.input_file)?;
         let mut reader = BufReader::new(file);
 
-        let user_section = dev.get_storage().unwrap().get_user_part();
+        let user_section = if self.no_gpt {
+            penumbra::PartitionKind::Ufs(UfsPartition::Lu2)
+        } else {
+            dev.get_storage().unwrap().get_user_part()
+        };
 
         let pb = AntumbraProgress::new(self.length);
 

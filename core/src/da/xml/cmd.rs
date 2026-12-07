@@ -184,6 +184,9 @@ pub struct WritePartition {
     #[allow(dead_code)]
     #[xml(tag = "source_file", fmt = "{partition}.bin")]
     source_file: String,
+    #[allow(dead_code)]
+    #[xml(tag = "pre_erase", value = "NO")]
+    pre_erase: &'static str,
 }
 
 #[derive(XmlCommand)]

@@ -52,32 +52,20 @@ impl DeviceCommand for DownloadArgs {
 
         let file_size = metadata(&self.file)?.len();
 
-        let Some(part) = dev.get_partition_active(&self.partition) else {
-            return Err(anyhow::anyhow!("Partition '{}' not found on device.", self.partition));
-        };
-
-        if file_size > part.size {
-            return Err(anyhow::anyhow!(
-                "File size ({}) exceeds partition size ({}).",
-                file_size,
-                part.size
-            ));
-        }
-
         let pb = AntumbraProgress::new(file_size);
 
         let mut progress_callback = pb.get_callback("Downloading...", "Download complete!");
 
-        info!("Downloading to partition '{}'...", part.name);
+        info!("Downloading to partition '{}'...", self.partition);
 
         if let Err(e) =
-            dev.write_partition(&part.name, file_size, &mut reader, &mut progress_callback)
+            dev.write_partition(&self.partition, file_size, &mut reader, &mut progress_callback)
         {
             pb.abandon("Download failed!");
             Err(e)?;
         }
 
-        info!("Download to partition '{}' completed.", part.name);
+        info!("Download to partition '{}' completed.", self.partition);
 
         Ok(())
     }

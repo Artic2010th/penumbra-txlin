@@ -56,10 +56,36 @@ pub fn patch_da2(da: &mut DaEntry) -> Result<()> {
     let da2_data = da.da2_data_mut();
 
     patch_da_sla(da2_data, &analyzer)?;
-    patch_boot_to(da2_data, &analyzer)?;
-    patch_security(da2_data, &analyzer)?;
+    patch_sec_policy(da2_data, &analyzer)?;
+    patch_serror(da2_data, &analyzer)?;
 
     Ok(())
+}
+
+fn patch_serror(da: &mut [u8], analyzer: &Analyzer) -> Result<bool> {
+    const SERR_VEC: usize = 0x1380;
+    const IRQ_VEC: usize = 0x1280;
+
+    if !matches!(analyzer, Analyzer::Aarch64(_)) {
+        return Ok(false);
+    }
+
+    let expected: &[u8] = &[0xFF, 0x83, 0x00, 0xD1]; // sub sp, sp, #0x20
+    if da.get(SERR_VEC..SERR_VEC + 4) != Some(expected)
+        || da.get(IRQ_VEC..IRQ_VEC + 4) != Some(expected)
+    {
+        warn!("Could not patch SError vector: unexpected vector table layout");
+        return Ok(false);
+    }
+
+    let imm = ((IRQ_VEC as isize - SERR_VEC as isize) / 4) as u32;
+    let insn: u32 = 0x1400_0000 | (imm & 0x03FF_FFFF);
+
+    patch(da, SERR_VEC, &insn.to_le_bytes())?;
+
+    info!("Patched SError vector to use the IRQ handler (0x{IRQ_VEC:X} <- 0x{SERR_VEC:X}).");
+
+    Ok(true)
 }
 
 pub fn patch_boot_to(da: &mut [u8], analyzer: &Analyzer) -> Result<bool> {
